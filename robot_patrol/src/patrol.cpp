@@ -2,6 +2,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include "rclcpp/callback_group.hpp"
 #include "rclcpp/executor_options.hpp"
+#include "rclcpp/executors/multi_threaded_executor.hpp"
 #include "rclcpp/logging.hpp"
 #include "rclcpp/qos.hpp"
 #include "geometry_msgs/msg/twist.hpp"
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <mutex>
 #include <string>
 
 class Patrol : public rclcpp::Node
@@ -20,7 +22,7 @@ class Patrol : public rclcpp::Node
             auto qos = rclcpp::QoS(10).reliability(rclcpp::ReliabilityPolicy::Reliable);
 
             // Create callback group
-            callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+            callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
             rclcpp::SubscriptionOptions sub_options;
             sub_options.callback_group = callback_group_;
 
@@ -42,6 +44,7 @@ class Patrol : public rclcpp::Node
         }
 
     private:
+        std::mutex data_mutex_;
         double max_angle_ = 0.0;
         bool has_scanned_ = false;
         const float obstacle_threshold_ = 0.35f;
@@ -57,8 +60,8 @@ class Patrol : public rclcpp::Node
             const double front_half_angle = 20.0 * M_PI / 180.0;
 
             float max_range = 0.0f;
-            max_angle_ = 0.0;
-            min_front_ = std::numeric_limits<float>::infinity();
+            double best_angle = 0.0;
+            float front = std::numeric_limits<float>::infinity();
 
             for (size_t i = 0; i < msg->ranges.size(); ++i)
             {
@@ -73,26 +76,36 @@ class Patrol : public rclcpp::Node
                     continue;
 
                 if (std::abs(angle) <= front_half_angle)
-                    min_front_ = std::min(min_front_, r);
+                    front = std::min(front, r);
 
                 if (r > max_range)
                 {
                     max_range = r;
-                    max_angle_ = angle;
+                    best_angle = angle;
                 }
             }
 
+            std::lock_guard<std::mutex> lock(data_mutex_);
+            min_front_ = front;
+            max_angle_ = best_angle;
             has_scanned_ = true;
         }
 
         void control_callback()
         {
-            if (!has_scanned_) return;
+            float front;
+            double angle;
+            {
+                std::lock_guard<std::mutex> lock(data_mutex_);
+                if (!has_scanned_) return;
+                front = min_front_;
+                angle = max_angle_;
+            }
 
-            if (min_front_ >= obstacle_threshold_) 
+            if (front >= obstacle_threshold_)
                 this->move_robot("forward");
             else
-                this->move_robot(max_angle_ > 0.0 ? "left" : "right");
+                this->move_robot(angle > 0.0 ? "left" : "right");
         }
 
         void move_robot(const std::string move)
@@ -122,7 +135,16 @@ int main(int argc, char **argv)
     rclcpp::init(argc, argv);
     auto node = std::make_shared<Patrol>();
 
-    rclcpp::spin(node);
+    rclcpp::executors::MultiThreadedExecutor executor(rclcpp::ExecutorOptions(),
+                                                      2);
+
+    executor.add_node(node);
+
+    try {
+        executor.spin();
+    } catch (const std::exception &e) {
+        RCLCPP_ERROR(node->get_logger(), "Exception: %s", e.what());
+    }
 
     rclcpp::shutdown();
     return 0;
