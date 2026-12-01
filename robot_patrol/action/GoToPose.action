@@ -1,0 +1,8 @@
+# Goal -- theta is in degrees
+geometry_msgs/Pose2D goal_pos
+---
+# Result
+bool status
+---
+# Feedback
+geometry_msgs/Pose2D current_pos
