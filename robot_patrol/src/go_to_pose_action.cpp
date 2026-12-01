@@ -104,14 +104,6 @@ private:
 
   // control callbacks
   void odometry_callback(const Odometry::SharedPtr msg) {
-    if (!has_ongoing_goal_)
-      return;
-
-    if (go_to_pose_handle_->is_canceling()) {
-      send_result(Outcome::Canceled);
-      return;
-    }
-
     const auto &p = msg->pose.pose.position;
     const auto &o = msg->pose.pose.orientation;
 
@@ -123,12 +115,19 @@ private:
     current_pos_.y = p.y;
     current_pos_.theta = yaw;
 
+    if (!has_ongoing_goal_)
+      return;
+
+    if (go_to_pose_handle_->is_canceling()) {
+      send_result(Outcome::Canceled);
+      return;
+    }
+
     auto distance_from_desired =
         std::sqrt(std::pow(current_pos_.x - desired_pos_.x, 2) +
                   std::pow(current_pos_.y - desired_pos_.y, 2));
 
-    // using tolerance of 0.095 instead of 10 incase it stops right at the edge
-    const float POSITION_TOLERANCE = 0.095;
+    const float POSITION_TOLERANCE = 0.075;
     const float ORIENTATION_TOLERANCE = deg_to_rad(10.0);
 
     double angle_difference =
@@ -154,12 +153,11 @@ private:
     yaw_error = normalize_angle(yaw_error);
 
     const double HEADING_TOLERANCE = 0.1;
-    if (std::abs(yaw_error) > HEADING_TOLERANCE) {
+    if (std::abs(yaw_error) > HEADING_TOLERANCE)
       this->direct_robot(yaw_error < 0 ? RobotDirection::Right
                                        : RobotDirection::Left);
-    } else {
+    else
       this->direct_robot(RobotDirection::Forward);
-    }
   }
 
   // utils
