@@ -69,8 +69,7 @@ class Patrol : public rclcpp::Node
         rclcpp::TimerBase::SharedPtr timer_;
         rclcpp::CallbackGroup::SharedPtr callback_group_;
         rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr publisher_;
-        rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr
-            laser_subscriber_;
+        rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_subscriber_;
 
         void laserscan_callback(const sensor_msgs::msg::LaserScan::SharedPtr msg)
         {
