@@ -14,11 +14,7 @@ def generate_launch_description():
     go_to_pose_node = launch_ros.actions.Node(
         package='robot_patrol',
         executable='go_to_pose_action_executable',
-        output='screen',
-        remappings=[
-            ('/odom', '/fastbot_1/odom'),
-            ('/cmd_vel', '/fastbot_1/cmd_vel'),
-        ],
+        output='screen'
     )
 
     rviz_node = launch_ros.actions.Node(

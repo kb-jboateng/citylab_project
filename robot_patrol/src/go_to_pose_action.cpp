@@ -127,7 +127,7 @@ private:
         std::sqrt(std::pow(current_pos_.x - desired_pos_.x, 2) +
                   std::pow(current_pos_.y - desired_pos_.y, 2));
 
-    const float POSITION_TOLERANCE = 0.075;
+    const float POSITION_TOLERANCE = 0.95;
     const float ORIENTATION_TOLERANCE = deg_to_rad(10.0);
 
     double angle_difference =
