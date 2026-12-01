@@ -1,18 +1,15 @@
-#include <chrono>
-#include <rclcpp/rclcpp.hpp>
+#include "geometry_msgs/msg/twist.hpp"
 #include "rclcpp/callback_group.hpp"
 #include "rclcpp/executor_options.hpp"
 #include "rclcpp/executors/multi_threaded_executor.hpp"
 #include "rclcpp/logging.hpp"
 #include "rclcpp/qos.hpp"
-#include "geometry_msgs/msg/twist.hpp"
 #include "rclcpp/subscription_options.hpp"
 #include "sensor_msgs/msg/laser_scan.hpp"
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <mutex>
-#include <string>
+#include <rclcpp/rclcpp.hpp>
 
 class Patrol : public rclcpp::Node
 {
@@ -22,7 +19,8 @@ class Patrol : public rclcpp::Node
             auto qos = rclcpp::QoS(10).reliability(rclcpp::ReliabilityPolicy::Reliable);
 
             // Create callback group
-            callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
+            callback_group_ = this->create_callback_group(
+                rclcpp::CallbackGroupType::Reentrant);
             rclcpp::SubscriptionOptions sub_options;
             sub_options.callback_group = callback_group_;
 
@@ -54,17 +52,16 @@ class Patrol : public rclcpp::Node
         rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr publisher_;
         rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_subscriber_;
 
-
-        void laserscan_callback(const sensor_msgs::msg::LaserScan::SharedPtr msg)
-        {
+        void
+        laserscan_callback(const sensor_msgs::msg::LaserScan::SharedPtr msg) {
             const double front_half_angle = 20.0 * M_PI / 180.0;
 
             float max_range = 0.0f;
             double best_angle = 0.0;
             float front = std::numeric_limits<float>::infinity();
 
-            for (size_t i = 0; i < msg->ranges.size(); ++i)
-            {
+
+            for (size_t i = 0; i < msg->ranges.size(); ++i) {
                 double angle = msg->angle_min + i * msg->angle_increment;
                 angle = std::atan2(std::sin(angle), std::cos(angle));
 
@@ -78,8 +75,7 @@ class Patrol : public rclcpp::Node
                 if (std::abs(angle) <= front_half_angle)
                     front = std::min(front, r);
 
-                if (r > max_range)
-                {
+                if (r > max_range) {
                     max_range = r;
                     best_angle = angle;
                 }
@@ -91,42 +87,42 @@ class Patrol : public rclcpp::Node
             has_scanned_ = true;
         }
 
-        void control_callback()
-        {
-            float front;
-            double angle;
+            void control_callback()
             {
-                std::lock_guard<std::mutex> lock(data_mutex_);
-                if (!has_scanned_) return;
-                front = min_front_;
-                angle = max_angle_;
+                float front;
+                double angle;
+                {
+                    std::lock_guard<std::mutex> lock(data_mutex_);
+                    if (!has_scanned_) return;
+                    front = min_front_;
+                    angle = max_angle_;
+                }
+
+                if (front >= obstacle_threshold_)
+                    this->move_robot("forward");
+                else
+                    this->move_robot(angle > 0.0 ? "left" : "right");
             }
 
-            if (front >= obstacle_threshold_)
-                this->move_robot("forward");
-            else
-                this->move_robot(angle > 0.0 ? "left" : "right");
-        }
-
-        void move_robot(const std::string move)
-        {
-            auto action = geometry_msgs::msg::Twist();
-
-            if (move == "forward")
+            void move_robot(const std::string move)
             {
-                action.linear.x = 0.1;
-                action.angular.z = 0.0;
-            }
-            else if (move == "right" || move == "left")
-            {
-                action.linear.x = 0.05;
-                action.angular.z = move == "right" ? -0.5 : 0.5;
-            } else {
-                RCLCPP_ERROR(this->get_logger(), "Robot move action not supported");
-            }
+                auto action = geometry_msgs::msg::Twist();
 
-            publisher_->publish(action);
-        }
+                if (move == "forward")
+                {
+                    action.linear.x = 0.1;
+                    action.angular.z = 0.0;
+                }
+                else if (move == "right" || move == "left")
+                {
+                    action.linear.x = 0.05;
+                    action.angular.z = move == "right" ? -0.5 : 0.5;
+                } else {
+                    RCLCPP_ERROR(this->get_logger(), "Robot move action not supported");
+                }
+
+                publisher_->publish(action);
+            }
 
 };
 
@@ -141,9 +137,9 @@ int main(int argc, char **argv)
     executor.add_node(node);
 
     try {
-        executor.spin();
+      executor.spin();
     } catch (const std::exception &e) {
-        RCLCPP_ERROR(node->get_logger(), "Exception: %s", e.what());
+      RCLCPP_ERROR(node->get_logger(), "Exception: %s", e.what());
     }
 
     rclcpp::shutdown();
