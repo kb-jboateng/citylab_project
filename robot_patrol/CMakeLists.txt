@@ -8,9 +8,11 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(tf2 REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 
 # Create executables
@@ -18,6 +20,7 @@ add_executable(patrol_executable src/patrol.cpp)
 add_executable(patrol_w_s_executable src/patrol_with_service.cpp)
 add_executable(test_service_executable src/test_service.cpp)
 add_executable(direction_s_server_executable src/direction_service.cpp)
+add_executable(go_to_pose_action_executable src/go_to_pose_action.cpp)
 
 # Add dependencies 
 ament_target_dependencies(patrol_executable 
@@ -36,6 +39,12 @@ ament_target_dependencies(direction_s_server_executable
 ament_target_dependencies(test_service_executable
 	rclcpp
 	sensor_msgs)
+ament_target_dependencies(go_to_pose_action_executable
+	rclcpp
+	rclcpp_action
+	nav_msgs
+	geometry_msgs
+	tf2)
 
 # Install executables
 install(TARGETS
@@ -43,6 +52,7 @@ install(TARGETS
 	patrol_w_s_executable
 	test_service_executable
 	direction_s_server_executable
+	go_to_pose_action_executable
 	DESTINATION lib/${PROJECT_NAME})
 
 # Install launch files
@@ -67,7 +77,8 @@ endif()
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/GetDirection.srv"
-  DEPENDENCIES sensor_msgs
+  "action/GoToPose.action"
+  DEPENDENCIES sensor_msgs geometry_msgs
 )
 
 rosidl_get_typesupport_target(cpp_typesupport_target
@@ -75,5 +86,6 @@ rosidl_get_typesupport_target(cpp_typesupport_target
 target_link_libraries(patrol_w_s_executable "${cpp_typesupport_target}")
 target_link_libraries(test_service_executable "${cpp_typesupport_target}")
 target_link_libraries(direction_s_server_executable "${cpp_typesupport_target}")
+target_link_libraries(go_to_pose_action_executable "${cpp_typesupport_target}")
 
 ament_package()
