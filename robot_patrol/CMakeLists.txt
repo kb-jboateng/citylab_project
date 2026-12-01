@@ -15,11 +15,17 @@ find_package(rosidl_default_generators REQUIRED)
 
 # Create executables
 add_executable(patrol_executable src/patrol.cpp)
+add_executable(patrol_w_s_executable src/patrol_with_service.cpp)
 add_executable(test_service_executable src/test_service.cpp)
 add_executable(direction_s_server_executable src/direction_service.cpp)
 
 # Add dependencies 
 ament_target_dependencies(patrol_executable 
+	rclcpp
+	sensor_msgs
+	nav_msgs
+	geometry_msgs)
+ament_target_dependencies(patrol_w_s_executable 
 	rclcpp
 	sensor_msgs
 	nav_msgs
@@ -34,6 +40,7 @@ ament_target_dependencies(test_service_executable
 # Install executables
 install(TARGETS
 	patrol_executable
+	patrol_w_s_executable
 	test_service_executable
 	direction_s_server_executable
 	DESTINATION lib/${PROJECT_NAME})
@@ -65,7 +72,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 
 rosidl_get_typesupport_target(cpp_typesupport_target
   ${PROJECT_NAME} rosidl_typesupport_cpp)
-target_link_libraries(direction_s_server_executable "${cpp_typesupport_target}")
+target_link_libraries(patrol_w_s_executable "${cpp_typesupport_target}")
 target_link_libraries(test_service_executable "${cpp_typesupport_target}")
+target_link_libraries(direction_s_server_executable "${cpp_typesupport_target}")
 
 ament_package()
