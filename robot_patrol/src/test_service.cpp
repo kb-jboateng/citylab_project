@@ -23,13 +23,14 @@ class TestDirectionService : public rclcpp::Node
                     RCLCPP_ERROR(this->get_logger(), "Interrupted while waiting for the service. Exiting.");
                     return;
                 }
-                RCLCPP_INFO(this->get_logger(), "Service %s not available, waiting again...", service_name.c_str());
             }
+
+            RCLCPP_INFO(this->get_logger(), "Client Ready");
 
             auto qos = rclcpp::QoS(10).reliability(rclcpp::ReliabilityPolicy::Reliable);
             // Create laser subscriber
             laser_subscriber_ = this->create_subscription<LaserScan>(
-                "/fastbot_1/scan",
+                "/scan",
                 qos,
                 std::bind(&TestDirectionService::laserscan_callback, this, std::placeholders::_1)
             );
@@ -57,9 +58,11 @@ class TestDirectionService : public rclcpp::Node
             auto request = std::make_shared<GetDirection::Request>();
             request->laser_data = latest_scan_;
             
-             client_->async_send_request(
+            RCLCPP_INFO(this->get_logger(), "Request Sent");
+            client_->async_send_request(
                 request,
                 [this](rclcpp::Client<GetDirection>::SharedFuture future) {
+                    RCLCPP_INFO(this->get_logger(), "Response Received");
                     auto response = future.get();
                     RCLCPP_INFO(this->get_logger(), "Direction: %s",
                                 response->direction.c_str());
