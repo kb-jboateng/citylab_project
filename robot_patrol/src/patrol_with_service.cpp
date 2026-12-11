@@ -94,7 +94,7 @@ class Patrol : public rclcpp::Node
             client_->async_send_request(
                 request,
                 [this](rclcpp::Client<GetDirection>::SharedFuture future) {
-                    RCLCPP_INFO(this->get_logger(), "Respone Received");
+                    RCLCPP_INFO(this->get_logger(), "Response Received");
                     auto direction = future.get()->direction;
                     if (!direction.empty())
                         this->move_robot(direction);
